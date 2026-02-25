@@ -1,0 +1,528 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>2026 창비 문학상 공모 로드맵</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@300;400;500;700;900&display=swap');
+        
+        body {
+            font-family: 'Noto Sans KR', sans-serif;
+            background-color: #fafaf9; /* stone-50 */
+            color: #1c1917; /* stone-900 */
+        }
+
+        .chart-container {
+            position: relative;
+            width: 100%;
+            max-width: 600px;
+            margin-left: auto;
+            margin-right: auto;
+            height: 300px;
+            max-height: 400px;
+        }
+
+        /* Card Flip Animation */
+        .card-container {
+            perspective: 1000px;
+            height: 420px; /* Fixed height for consistency */
+        }
+        
+        .card-flip {
+            position: relative;
+            width: 100%;
+            height: 100%;
+            transition: transform 0.6s;
+            transform-style: preserve-3d;
+            cursor: pointer;
+        }
+        
+        .card-flip.flipped {
+            transform: rotateY(180deg);
+        }
+        
+        .card-front, .card-back {
+            position: absolute;
+            width: 100%;
+            height: 100%;
+            -webkit-backface-visibility: hidden;
+            backface-visibility: hidden;
+            border-radius: 1rem;
+            overflow: hidden;
+            box-shadow: 0 10px 15px -3px rgba(0, 0, 0, 0.1), 0 4px 6px -2px rgba(0, 0, 0, 0.05);
+        }
+        
+        .card-front {
+            background-color: white;
+            display: flex;
+            flex-direction: column;
+        }
+        
+        .card-back {
+            transform: rotateY(180deg);
+            background-color: #f0fdf4; /* green-50 */
+            border: 2px solid #15803d; /* green-700 */
+            display: flex;
+            flex-direction: column;
+        }
+
+        .scrollbar-hide::-webkit-scrollbar {
+            display: none;
+        }
+        .scrollbar-hide {
+            -ms-overflow-style: none;
+            scrollbar-width: none;
+        }
+
+        .fade-in {
+            animation: fadeIn 0.5s ease-out forwards;
+        }
+
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(20px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        .btn-filter.active {
+            background-color: #15803d; /* green-700 */
+            color: white;
+            border-color: #15803d;
+        }
+    </style>
+    <!-- Chosen Palette: "Literary Earth" - Stone neutrals background, Deep Emerald Green primary, Amber accents. -->
+    <!-- Application Structure Plan:
+         1. Hero Section: Motivational title + "Active Deadline" Countdown.
+         2. Strategic Dashboard: Visualizes the timeline and prize comparison to help users prioritize.
+         3. Contest Finder: Interactive filters (Genre, Submission Method) to sort the cards.
+         4. Contest Cards (Grid): 3D Flip cards. Front: Key info (Deadline, Prize). Back: Submission details (Address, Method).
+         5. Submission Checklist: Dynamic checklist specifically for the strict mailing requirements.
+    -->
+    <!-- Visualization & Content Choices:
+         1. Timeline Chart (Bar): Shows relative time remaining or deadline months. Goal: Planning.
+         2. Prize Chart (Bar): Compares the 20M vs 3M prize pools. Goal: Motivation.
+         3. Method Chart (Doughnut): Online vs Mail. Goal: Logistics preparation.
+         4. Flip Cards: Maximizes space for detailed text (requirements) without overwhelming the UI.
+    -->
+    <!-- CONFIRMATION: NO SVG graphics used. NO Mermaid JS used. -->
+</head>
+<body class="min-h-screen flex flex-col">
+
+    <!-- Navigation -->
+    <nav class="bg-white border-b border-stone-200 sticky top-0 z-50">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+            <div class="flex justify-between h-16">
+                <div class="flex items-center">
+                    <span class="text-2xl font-black text-emerald-800 tracking-tighter">창비 <span class="text-stone-500 font-light">2026 공모전</span></span>
+                </div>
+                <div class="hidden md:flex items-center space-x-8">
+                    <a href="#dashboard" class="text-stone-600 hover:text-emerald-700 font-medium">분석 대시보드</a>
+                    <a href="#contests" class="text-stone-600 hover:text-emerald-700 font-medium">공모전 목록</a>
+                    <a href="#guidelines" class="text-stone-600 hover:text-emerald-700 font-medium">체크리스트</a>
+                </div>
+            </div>
+        </div>
+    </nav>
+
+    <!-- Hero Section -->
+    <header class="bg-stone-100 py-12 md:py-20 border-b border-stone-200">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 text-center">
+            <h1 class="text-4xl md:text-5xl font-bold text-stone-800 mb-6">당신의 이야기가 세상에 닿을 때</h1>
+            <p class="text-lg text-stone-600 max-w-2xl mx-auto mb-10">
+                『완득이』, 『아몬드』를 잇는 새로운 감동을 기다립니다.<br>
+                2026년 창비 주요 문학상 공모 일정과 요강을 한눈에 확인하세요.
+            </p>
+            
+            <!-- Countdown -->
+            <div class="bg-white rounded-2xl shadow-lg p-6 inline-block max-w-full border-t-4 border-emerald-600">
+                <div class="flex flex-col md:flex-row items-center justify-center gap-2 md:gap-8">
+                    <div class="text-stone-500 font-medium uppercase tracking-wide text-sm mb-2 md:mb-0">
+                        가장 가까운 마감 <br>
+                        <span id="target-contest" class="text-emerald-700 font-bold text-lg">로딩 중...</span>
+                    </div>
+                    <div class="flex items-baseline gap-2">
+                        <span id="d-day" class="text-5xl font-black text-stone-800 tabular-nums">--</span>
+                        <span class="text-stone-500">일</span>
+                    </div>
+                    <div class="hidden md:block w-px h-12 bg-stone-200"></div>
+                    <div class="flex gap-4 text-center">
+                        <div>
+                            <span id="hours" class="block text-2xl font-bold text-stone-700 tabular-nums">--</span>
+                            <span class="text-xs text-stone-400">시간</span>
+                        </div>
+                        <div>
+                            <span id="minutes" class="block text-2xl font-bold text-stone-700 tabular-nums">--</span>
+                            <span class="text-xs text-stone-400">분</span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </header>
+
+    <!-- Dashboard Section -->
+    <section id="dashboard" class="py-16 bg-white">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+            <div class="mb-12 text-center md:text-left">
+                <h2 class="text-3xl font-bold text-stone-800">📊 공모전 전략 분석</h2>
+                <p class="mt-2 text-stone-600">공모 일정과 상금 규모를 비교하여 전략적인 집필 계획을 세워보세요.</p>
+            </div>
+
+            <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8">
+                <!-- Timeline Chart -->
+                <div class="col-span-1 md:col-span-2 bg-stone-50 rounded-xl p-6 shadow-sm border border-stone-100">
+                    <h3 class="text-lg font-bold text-stone-700 mb-4">📅 2026년 마감 타임라인</h3>
+                    <div class="chart-container" style="height: 300px;">
+                        <canvas id="timelineChart"></canvas>
+                    </div>
+                </div>
+
+                <!-- Prize Chart -->
+                <div class="bg-stone-50 rounded-xl p-6 shadow-sm border border-stone-100">
+                    <h3 class="text-lg font-bold text-stone-700 mb-4">💰 상금 규모 비교 (단위: 만원)</h3>
+                    <div class="chart-container" style="height: 300px;">
+                        <canvas id="prizeChart"></canvas>
+                    </div>
+                </div>
+
+                <!-- Method Distribution -->
+                <div class="bg-stone-50 rounded-xl p-6 shadow-sm border border-stone-100">
+                    <h3 class="text-lg font-bold text-stone-700 mb-4">📨 접수 방법 분포</h3>
+                    <div class="chart-container" style="height: 250px;">
+                        <canvas id="methodChart"></canvas>
+                    </div>
+                    <p class="text-xs text-stone-500 mt-4 text-center">*신인문학상은 우편 접수만 가능합니다.</p>
+                </div>
+                
+                <!-- Info Box -->
+                <div class="col-span-1 md:col-span-2 lg:col-span-2 bg-emerald-50 rounded-xl p-6 border border-emerald-100 flex flex-col justify-center">
+                    <h3 class="text-lg font-bold text-emerald-800 mb-2">💡 핵심 요약</h3>
+                    <ul class="space-y-2 text-emerald-900 text-sm">
+                        <li class="flex items-start"><span class="mr-2">✔️</span> <strong>창비청소년문학상</strong>은 4월 말 마감이며, 이메일 접수가 가능합니다.</li>
+                        <li class="flex items-start"><span class="mr-2">✔️</span> <strong>좋은 어린이책</strong> 공모는 6월 말 마감이며, 2026년부터 온라인 접수가 도입됩니다.</li>
+                        <li class="flex items-start"><span class="mr-2">✔️</span> 모든 공모전에서 <strong>AI 제작 작품은 엄격히 금지</strong>됩니다.</li>
+                        <li class="flex items-start"><span class="mr-2">✔️</span> 우편 접수 시에는 반드시 <strong>제본하지 않은 A4 출력물</strong>을 제출해야 합니다.</li>
+                    </ul>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- Contest List Section -->
+    <section id="contests" class="py-16 bg-stone-100 border-t border-stone-200">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+            <div class="flex flex-col md:flex-row justify-between items-center mb-10 gap-4">
+                <div>
+                    <h2 class="text-3xl font-bold text-stone-800">공모전 상세 요강</h2>
+                    <p class="mt-2 text-stone-600">카드를 클릭(터치)하여 상세 접수 방법과 주소를 확인하세요.</p>
+                </div>
+                
+                <!-- Filters -->
+                <div class="flex flex-wrap gap-2 justify-center">
+                    <button onclick="filterCards('all')" class="btn-filter active px-4 py-2 rounded-full border border-stone-300 bg-white text-stone-600 text-sm font-semibold transition-colors">전체</button>
+                    <button onclick="filterCards('youth')" class="btn-filter px-4 py-2 rounded-full border border-stone-300 bg-white text-stone-600 text-sm font-semibold transition-colors">청소년 소설</button>
+                    <button onclick="filterCards('child')" class="btn-filter px-4 py-2 rounded-full border border-stone-300 bg-white text-stone-600 text-sm font-semibold transition-colors">어린이 동화</button>
+                    <button onclick="filterCards('new')" class="btn-filter px-4 py-2 rounded-full border border-stone-300 bg-white text-stone-600 text-sm font-semibold transition-colors">신인상</button>
+                </div>
+            </div>
+
+            <div id="cards-grid" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8">
+                <!-- Cards injected via JS -->
+            </div>
+        </div>
+    </section>
+
+    <!-- Checklist Section -->
+    <section id="guidelines" class="py-16 bg-white">
+        <div class="max-w-3xl mx-auto px-4 sm:px-6 lg:px-8">
+            <div class="text-center mb-10">
+                <h2 class="text-3xl font-bold text-stone-800">📝 제출 전 필수 체크리스트</h2>
+                <p class="mt-2 text-stone-600">사소한 실수로 심사에서 제외되지 않도록 꼼꼼히 확인하세요.</p>
+            </div>
+
+            <div class="bg-stone-50 border border-stone-200 rounded-2xl p-8 shadow-sm">
+                <div id="checklist-items" class="space-y-3">
+                    <!-- Checklist injected via JS -->
+                </div>
+                
+                <div class="mt-8 p-4 bg-amber-50 border-l-4 border-amber-500 rounded-r-lg">
+                    <h4 class="text-amber-800 font-bold mb-1">🚫 주의사항</h4>
+                    <p class="text-amber-700 text-sm">
+                        타 공모전 당선작이나 기금 수혜작은 심사에서 제외되며, 
+                        <strong>AI 제작 작품의 응모는 엄격히 금지</strong>됩니다.
+                    </p>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- Footer -->
+    <footer class="bg-stone-900 text-stone-400 py-10">
+        <div class="max-w-7xl mx-auto px-4 text-center">
+            <p class="mb-4 font-bold text-stone-200">창비 2026 공모전 가이드</p>
+            <p class="text-sm">
+                ※ 본 페이지는 제공된 요강 파일(changbi_contests.md)을 바탕으로 구성되었습니다.<br>
+                반드시 창비 공식 홈페이지에서 최신 공지사항을 재확인하시기 바랍니다.
+            </p>
+            <p class="text-xs mt-4 text-stone-600">Created for Writers</p>
+        </div>
+    </footer>
+
+    <script>
+        // Data Source
+        const contests = [
+            {
+                id: 'youth',
+                title: '창비청소년문학상',
+                deadline: '2026-04-30T23:59:59',
+                deadlineDisplay: '2026년 4월 30일',
+                category: 'youth',
+                prize: '2,000',
+                method: '온라인(이메일)',
+                target: '청소년 대상 미발표 장편소설 (500매 내외)',
+                color: 'bg-emerald-50',
+                icon: '📘',
+                details: [
+                    '문서 프로그램(한글, 워드) 작성',
+                    '이메일 제목: "창비청소년문학상 응모작" 명기',
+                    '응모 지원서 작성 후 원고와 함께 발송',
+                    '신인 및 기성작가 제한 없음'
+                ],
+                address: '온라인 접수 (이메일 주소는 공고 확인)'
+            },
+            {
+                id: 'goodchild',
+                title: '좋은 어린이책 원고 공모',
+                deadline: '2026-06-30T23:59:59',
+                deadlineDisplay: '2026년 6월 30일',
+                category: 'child',
+                prize: '2,000',
+                method: '우편/온라인',
+                target: '고학년(300~500매) / 저학년(80~300매)',
+                color: 'bg-amber-50',
+                icon: '🧒',
+                details: [
+                    '고학년/저학년 대상 여부 명기 필수',
+                    '논픽션/동시집은 별도 검토',
+                    '우편: A4 출력, 제본 금지, 겉봉투에 응모분야 기재',
+                    '온라인: 5월 이후 게시판 안내 예정'
+                ],
+                address: '(10881) 경기도 파주시 회동길 184 창비 어린이출판부'
+            },
+            {
+                id: 'newwriter',
+                title: '창비어린이 신인문학상',
+                deadline: '2025-09-30T23:59:59', // Keeping 2025 as per source text
+                deadlineDisplay: '9월 30일 (참고)',
+                category: 'new',
+                prize: '300',
+                method: '우편 전용',
+                target: '동시(10편), 동화(2편), 청소년소설(2편), 평론(1편)',
+                color: 'bg-stone-50',
+                icon: '🌱',
+                details: [
+                    '미등단 신인 대상',
+                    '우편 접수만 가능 (마감일 소인 유효)',
+                    '원고 첫 장에만 개인정보 기재',
+                    'A4 출력본 + 응모지원서 동봉'
+                ],
+                address: '(10881) 경기도 파주시 회동길 184 창비어린이 신인문학상 담당자'
+            }
+        ];
+
+        // 1. Render Cards
+        const grid = document.getElementById('cards-grid');
+
+        function renderCards(filter) {
+            grid.innerHTML = '';
+            
+            const filtered = contests.filter(c => filter === 'all' || c.category === filter);
+            
+            filtered.forEach(c => {
+                const isPast = new Date() > new Date(c.deadline);
+                const statusBadge = isPast 
+                    ? `<span class="bg-stone-200 text-stone-500 text-xs px-2 py-1 rounded font-bold">마감됨/참고</span>`
+                    : `<span class="bg-emerald-100 text-emerald-700 text-xs px-2 py-1 rounded font-bold">접수중</span>`;
+
+                const detailList = c.details.map(d => `<li class="mb-2 pl-4 relative text-sm text-stone-700 before:content-['•'] before:absolute before:left-0 before:text-emerald-500">${d}</li>`).join('');
+
+                const cardHTML = `
+                <div class="card-container fade-in">
+                    <div class="card-flip" onclick="this.classList.toggle('flipped')">
+                        <!-- FRONT -->
+                        <div class="card-front p-6 border border-stone-200">
+                            <div class="flex justify-between items-start mb-4">
+                                <span class="text-4xl shadow-sm rounded-full p-2 bg-white">${c.icon}</span>
+                                ${statusBadge}
+                            </div>
+                            <h3 class="text-xl font-bold text-stone-800 mb-2 leading-tight">${c.title}</h3>
+                            <p class="text-sm text-stone-500 mb-6 h-10 overflow-hidden">${c.target}</p>
+                            
+                            <div class="mt-auto space-y-3">
+                                <div class="flex items-center justify-between p-3 bg-stone-50 rounded-lg">
+                                    <span class="text-sm font-semibold text-stone-600">🏆 상금</span>
+                                    <span class="text-emerald-700 font-bold">${c.prize}만 원</span>
+                                </div>
+                                <div class="flex items-center justify-between p-3 bg-stone-50 rounded-lg">
+                                    <span class="text-sm font-semibold text-stone-600">📅 마감</span>
+                                    <span class="text-emerald-700 font-bold">${c.deadlineDisplay}</span>
+                                </div>
+                            </div>
+                            
+                            <div class="mt-6 text-center">
+                                <span class="text-xs text-stone-400 font-medium">클릭하여 접수 방법 확인 ↻</span>
+                            </div>
+                        </div>
+
+                        <!-- BACK -->
+                        <div class="card-back p-6 overflow-y-auto">
+                            <h4 class="text-lg font-bold text-emerald-900 mb-4 border-b border-emerald-200 pb-2">상세 접수 요강</h4>
+                            <ul class="mb-6">
+                                ${detailList}
+                            </ul>
+                            
+                            <div class="mt-auto bg-white p-3 rounded border border-emerald-200">
+                                <p class="text-xs text-stone-500 font-bold mb-1">📮 접수처/방식</p>
+                                <p class="text-sm text-emerald-800 break-keep">${c.address}</p>
+                            </div>
+                            <div class="mt-2 text-center">
+                                <span class="text-xs text-stone-400">클릭하면 돌아갑니다</span>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                `;
+                grid.innerHTML += cardHTML;
+            });
+        }
+
+        function filterCards(category) {
+            // Update Buttons
+            document.querySelectorAll('.btn-filter').forEach(btn => {
+                btn.classList.remove('active', 'bg-emerald-700', 'text-white', 'border-emerald-700');
+                btn.classList.add('bg-white', 'text-stone-600');
+            });
+            event.target.classList.add('active', 'bg-emerald-700', 'text-white', 'border-emerald-700');
+            event.target.classList.remove('bg-white', 'text-stone-600');
+
+            renderCards(category);
+        }
+
+        // 2. Checklist Logic
+        const checklistItems = [
+            "응모 원고는 반환되지 않으므로 사본을 별도 보관하셨나요?",
+            "원고(본문)에 이름, 연락처 등 개인정보를 삭제하셨나요? (첫 장에만 기재)",
+            "우편 제출 시 '제본하지 않은' A4 출력 상태인가요?",
+            "겉봉투에 '공모전 명칭'과 '응모 분야'를 정확히 기재하셨나요?",
+            "AI를 사용하여 작성하지 않은 순수 창작물인가요?",
+            "응모지원서를 작성하여 원고 맨 앞장에 동봉하셨나요?"
+        ];
+
+        const checklistContainer = document.getElementById('checklist-items');
+        checklistItems.forEach((item, idx) => {
+            checklistContainer.innerHTML += `
+                <label class="flex items-start p-3 bg-white rounded border border-stone-200 hover:bg-stone-50 cursor-pointer transition-colors">
+                    <input type="checkbox" class="mt-1 w-5 h-5 text-emerald-600 rounded border-stone-300 focus:ring-emerald-500">
+                    <span class="ml-3 text-stone-700 text-sm">${item}</span>
+                </label>
+            `;
+        });
+
+        // 3. Countdown Logic (Targeting next active deadline: April 30, 2026)
+        function updateCountdown() {
+            // Assuming current date is Feb 25, 2026
+            const now = new Date(); // In a real scenario, this uses system time.
+            const targetDate = new Date('2026-04-30T23:59:59');
+            
+            const diff = targetDate - now;
+            
+            if (diff > 0) {
+                const days = Math.floor(diff / (1000 * 60 * 60 * 24));
+                const hours = Math.floor((diff % (1000 * 60 * 60 * 24)) / (1000 * 60 * 60));
+                const minutes = Math.floor((diff % (1000 * 60 * 60)) / (1000 * 60));
+
+                document.getElementById('target-contest').innerText = "창비청소년문학상";
+                document.getElementById('d-day').innerText = days;
+                document.getElementById('hours').innerText = String(hours).padStart(2, '0');
+                document.getElementById('minutes').innerText = String(minutes).padStart(2, '0');
+            } else {
+                document.getElementById('target-contest').innerText = "창비청소년문학상 마감됨";
+                document.getElementById('d-day').innerText = "0";
+            }
+        }
+
+        // 4. Charts Initialization
+        function initCharts() {
+            Chart.defaults.font.family = "'Noto Sans KR', sans-serif";
+            
+            // Timeline
+            new Chart(document.getElementById('timelineChart'), {
+                type: 'bar',
+                data: {
+                    labels: ['4월 (청소년)', '6월 (어린이책)', '9월 (신인상)'],
+                    datasets: [{
+                        label: '마감 일정',
+                        data: [4, 6, 9],
+                        backgroundColor: ['#10b981', '#f59e0b', '#78716c'],
+                        barThickness: 40
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    indexAxis: 'y',
+                    plugins: { legend: { display: false } },
+                    scales: {
+                        x: { min: 1, max: 12, title: { display: true, text: '월 (Month)' } }
+                    }
+                }
+            });
+
+            // Prize
+            new Chart(document.getElementById('prizeChart'), {
+                type: 'bar',
+                data: {
+                    labels: ['청소년문학상', '좋은어린이책', '신인문학상'],
+                    datasets: [{
+                        label: '상금 (만원)',
+                        data: [2000, 2000, 300],
+                        backgroundColor: ['#059669', '#059669', '#d6d3d1']
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: { legend: { display: false } }
+                }
+            });
+
+            // Method
+            new Chart(document.getElementById('methodChart'), {
+                type: 'doughnut',
+                data: {
+                    labels: ['온라인(이메일)', '우편/온라인 병행', '우편 전용'],
+                    datasets: [{
+                        data: [1, 1, 1],
+                        backgroundColor: ['#34d399', '#fcd34d', '#a8a29e']
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: { legend: { position: 'right' } }
+                }
+            });
+        }
+
+        // Init
+        document.addEventListener('DOMContentLoaded', () => {
+            renderCards('all');
+            updateCountdown();
+            setInterval(updateCountdown, 60000);
+            initCharts();
+        });
+    </script>
+</body>
+</html>
